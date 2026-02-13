@@ -1,13 +1,18 @@
 APP      := server
-CC       = clang
-BUILD    = debug
+CC       := clang
+BUILD    := debug
 
 # Standard & Includes
 STD      := -std=c23 -D_POSIX_C_SOURCE=200809L -D_GNU_SOURCE
 INC      := -Iinclude -Isrc -Ilib/log/src -Ilib/unity/src
 
-# Paranoid Warnings
+# Paranoid Warnings (Applied to YOUR code)
 WARN     := -Wall -Wextra -Werror -Wpedantic -Wshadow -Wconversion -Wstrict-prototypes
+
+# --- Gperf Settings ---
+GPERF_SRC   := $(wildcard src/gperf/*.gperf)
+GPERF_GEN   := $(patsubst src/gperf/%.gperf, src/%.c, $(GPERF_SRC))
+GPERF_FLAGS := -t --ignore-case 
 
 # Build Modes
 ifeq ($(BUILD),debug)
@@ -20,15 +25,21 @@ else
     OUT     := build/release
 endif
 
-# Sources
+# --- Sources ---
 LOG_SRC  := lib/log/src/log.c
 LOG_OBJ  := $(LOG_SRC:%.c=$(OUT)/%.o)
 
 UNITY_SRC:= lib/unity/src/unity.c
 UNITY_OBJ:= $(UNITY_SRC:%.c=$(OUT)/%.o)
 
-CORE_SRC := $(filter-out src/main.c, $(wildcard src/*.c))
-CORE_OBJ := $(CORE_SRC:%.c=$(OUT)/%.o)
+EXISTING_SRC := $(wildcard src/*.c)
+CORE_SRC_RAW := $(filter-out src/main.c $(GPERF_GEN), $(EXISTING_SRC))
+
+CORE_SRC     := $(CORE_SRC_RAW) $(GPERF_GEN)
+CORE_OBJ     := $(CORE_SRC:%.c=$(OUT)/%.o)
+
+GPERF_OBJ    := $(GPERF_GEN:%.c=$(OUT)/%.o)
+$(GPERF_OBJ): CFLAGS += -Wno-conversion -Wno-sign-conversion -Wno-unused-parameter
 
 MAIN_SRC := src/main.c
 MAIN_OBJ := $(MAIN_SRC:%.c=$(OUT)/%.o)
@@ -48,11 +59,15 @@ $(OUT)/$(APP): $(LOG_OBJ) $(CORE_OBJ) $(MAIN_OBJ)
 	@echo "  [LD] $@"
 	@$(CC) $^ -o $@ $(LDFLAGS)
 
-# Test Binary Link (FIXED: Added CFLAGS)
+# Test Binary Link
 $(OUT)/%.bin: %.c $(CORE_OBJ) $(LOG_OBJ) $(UNITY_OBJ)
 	@mkdir -p $(@D)
 	@echo "  [LD] $@"
 	@$(CC) $(CFLAGS) $< $(CORE_OBJ) $(LOG_OBJ) $(UNITY_OBJ) -o $@ $(LDFLAGS)
+
+src/%.c: src/gperf/%.gperf
+	@echo "  [GPERF] $< -> $@"
+	@gperf $(GPERF_FLAGS) --lookup-function-name=$(basename $(notdir $<))_lookup --output-file=$@ $<
 
 # Compile Rule
 $(OUT)/%.o: %.c
@@ -65,12 +80,11 @@ test: $(TEST_BIN)
 
 clean:
 	@rm -rf build
+	@rm -f $(GPERF_GEN)
 
-# Generate Compilation Database for Clang-Tidy / LSP
-# Requires: 'bear' package installed (apt/dnf/brew install bear)
 db: clean
 	@echo "  [BEAR] Generating compile_commands.json..."
 	@bear -- $(MAKE) all
-	@echo "  [BEAR] Done. You can now run clang-tidy."
+	@echo "  [BEAR] Done."
 
 -include $(DEPS)

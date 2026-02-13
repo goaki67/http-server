@@ -18,13 +18,11 @@ void handle_client(arena_t *memory, int client, string_t *root_dir) {
   if (client < 0) {
     return;
   }
-  string_t *buffer = http_read_header(memory, client);
-  if (buffer == nullptr) {
-    close(client);
+
+  http_request_t *request = http_handle_request(memory, client);
+  if (request == nullptr) {
     return;
   }
-
-  http_request_t *request = parse_http(memory, buffer);
   string_t *filename;
   string_t *filepath;
 

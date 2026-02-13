@@ -1,0 +1,47 @@
+%{
+#include <string.h>
+#include "constants.h"
+%}
+
+struct field_map { const char *name; fields_t id; };
+
+%%
+cache-control, FIELD_Cache_Control
+connection, FIELD_Connection
+date, FIELD_Date
+pragma, FIELD_Pragma
+trailer, FIELD_Trailer
+transfer-encoding, FIELD_Transfer_Encoding
+upgrade, FIELD_Upgrade
+via, FIELD_Via
+warning, FIELD_Warning
+accept, FIELD_Accept
+accept-charset, FIELD_Accept_Charset
+accept-encoding, FIELD_Accept_Encoding
+accept-language, FIELD_Accept_Language
+authorization, FIELD_Authorization
+expect, FIELD_Expect
+from, FIELD_From
+host, FIELD_Host
+if-match, FIELD_If_Match
+if-modified-since, FIELD_If_Modified_Since
+if-none-match, FIELD_If_None_Match
+if-range, FIELD_If_Range
+if-unmodified-since, FIELD_If_Unmodified_Since
+max-forwards, FIELD_Max_Forwards
+proxy-authorization, FIELD_Proxy_Authorization
+range, FIELD_Range
+referer, FIELD_Referer
+te, FIELD_TE
+user-agent, FIELD_User_Agent
+allow, FIELD_Allow
+content-encoding, FIELD_Content_Encoding
+content-language, FIELD_Content_Language
+content-length, FIELD_Content_Length
+content-location, FIELD_Content_Location
+content-md5, FIELD_Content_MD5
+content-range, FIELD_Content_Range
+content-type, FIELD_Content_Type
+expires, FIELD_Expires
+last-modified, FIELD_Last_Modified
+%%

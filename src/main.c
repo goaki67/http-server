@@ -6,6 +6,7 @@
 
 #include "arena.h"
 #include "file.h"
+#include "http.h"
 #include "log.h"
 #include "log_config.h"
 #include "queue.h"
@@ -17,19 +18,19 @@
 int setup(int argc, char *argv[], uint16_t *port_number, string_t *root_dir) {
   log_setup();
   if (argc < 3) {
-    log_fatal("Usage: %s <port_number> <project_dir>");
+    log_fatal("Usage: %s <port_number> <project_dir>", argv[0]);
     return -1;
   }
 
   if (parse_port(argv[1], port_number) != 0) {
-    log_fatal("Usage: %s <port_number> <project_dir>");
+    log_fatal("Usage: %s <port_number> <project_dir>", argv[0]);
     return -1;
   }
 
   signal_init();
 
   if (get_path_type(root_dir) != PATH_DIR) {
-    log_fatal("Usage: %s <port_number> <project_dir>");
+    log_fatal("Usage: %s <port_number> <project_dir>", argv[0]);
     return -1;
   }
 
@@ -40,7 +41,11 @@ int main(int argc, char *argv[]) {
   arena_t *main_mem = arena_create(ARENA_MAX_SIZE / 64);
   string_t *root_dir = string_create(main_mem, argv[2]);
   uint16_t port_number;
-  setup(argc, argv, &port_number, root_dir);
+  if (setup(argc, argv, &port_number, root_dir) == -1) {
+    return EXIT_FAILURE;
+  }
+
+  log_trace("%s: %d", "content-length", http_fields_lookup());
 
   int sockfd = open_socket(port_number);
   job_queue_t queue;
